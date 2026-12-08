@@ -8,6 +8,7 @@ import { apiSend, swrFetcher } from "@/lib/api-client";
 import { addDays, addMinutesToTime, dateToDayKey, nowDayKey, today } from "@/lib/dates";
 import { TaskCard } from "@/components/TaskCard";
 import { Section, EmptyState } from "@/components/Section";
+import type { PersonalActivityLogEntry } from "@/lib/types";
 
 type BathLog = { id: string; date: string; personId: string; personName: string; notes: string | null };
 type CompRestLog = {
@@ -46,6 +47,24 @@ export default function CuidadoPage() {
   async function logBath(personId: string) {
     await apiSend("/api/bath-log", "POST", { personId });
     mutateBath();
+  }
+
+  const { data: activityLogs, mutate: mutateActivity } = useSWR<{ logs: PersonalActivityLogEntry[] }>(
+    "/api/personal-activity-log?limit=8",
+    swrFetcher,
+  );
+  const [activityDesc, setActivityDesc] = useState("");
+  const [activityMin, setActivityMin] = useState("");
+
+  async function logActivity(kind: "ACTIVITY" | "MISSED") {
+    await apiSend("/api/personal-activity-log", "POST", {
+      kind,
+      description: activityDesc || undefined,
+      durationMinutes: kind === "ACTIVITY" && activityMin ? Number(activityMin) : undefined,
+    });
+    setActivityDesc("");
+    setActivityMin("");
+    mutateActivity();
   }
 
   const [careMin, setCareMin] = useState("");
@@ -113,13 +132,67 @@ export default function CuidadoPage() {
         ))}
       </Section>
 
-      <Section title="Entrenamientos de los adultos">
+      <Section title="Tiempo personal protegido (con horario)">
         {crossfit.map((t) => (
           <TaskCard key={t.id} task={t} persons={persons} onChanged={mutate} compact />
         ))}
         <div className="surface px-4 py-3 text-sm" style={{ color: "var(--muted)" }}>
           Entrenamiento de Helu: todavía sin día ni horario fijo (activar en Configuración cuando se retome).
-          Mientras Ale entrena, Helu queda a cargo de la nena aunque esté dormida.
+          Mientras tanto, cuando corresponde el entrenamiento de Ale, Helu queda a cargo de la nena.
+        </div>
+      </Section>
+
+      <Section title="Tiempo personal espontáneo (sin horario fijo)">
+        <div className="surface px-4 py-3 flex flex-col gap-2 text-sm">
+          <p style={{ color: "var(--muted)" }}>
+            Período de observación: registrá cuando puedas hacer algo propio (ej. Helu haciendo ejercicio
+            durante la siesta), o si no pudiste por cuidado o tareas. No genera pendientes ni objetivos.
+          </p>
+          <input
+            value={activityDesc}
+            onChange={(e) => setActivityDesc(e.target.value)}
+            placeholder="¿Qué hiciste? (ej. ejercicio, leer, lo que sea)"
+            className="surface px-2 py-1.5 text-sm"
+          />
+          <div className="flex items-center gap-2">
+            <label className="text-xs flex items-center gap-1">
+              Minutos aprox.
+              <input
+                value={activityMin}
+                onChange={(e) => setActivityMin(e.target.value)}
+                type="number"
+                className="surface px-2 py-1 w-20"
+              />
+            </label>
+          </div>
+          <div className="flex gap-2">
+            <button
+              onClick={() => logActivity("ACTIVITY")}
+              className="text-xs font-semibold px-3 py-1.5 rounded-full text-white"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              Lo pude hacer
+            </button>
+            <button
+              onClick={() => logActivity("MISSED")}
+              className="text-xs font-semibold px-3 py-1.5 rounded-full"
+              style={{ color: "var(--muted)", border: "1px solid var(--border)" }}
+            >
+              No pude hacerlo hoy
+            </button>
+          </div>
+          {activityLogs?.logs.length ? (
+            <ul className="text-xs mt-1" style={{ color: "var(--muted)" }}>
+              {activityLogs.logs.map((l) => (
+                <li key={l.id}>
+                  {l.date} — {l.personName}:{" "}
+                  {l.kind === "MISSED"
+                    ? `no pudo (${l.description || "sin detalle"})`
+                    : `${l.description || "actividad"}${l.durationMinutes ? ` (${l.durationMinutes} min)` : ""}`}
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </Section>
 

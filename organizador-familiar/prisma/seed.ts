@@ -66,15 +66,17 @@ async function main() {
   });
 
   console.log("Responsabilidades por día de la semana (trabajo y almuerzo)...");
-  // 0=domingo ... 6=sábado. Helu: lun/mié/vie. Ale: mar/jue/sáb. Domingo libre.
+  // 0=domingo ... 6=sábado. Ale: lun/mié/vie. Helu: mar/jue/sáb. Domingo libre.
+  // (Actualizado en diciembre 2026: antes era al revés. Quien trabaja ese día
+  // también es quien almuerza, porque el almuerzo cae después de su bloque.)
   const weekdayMap: Record<number, "Helu" | "Ale" | null> = {
     0: null,
-    1: "Helu",
-    2: "Ale",
-    3: "Helu",
-    4: "Ale",
-    5: "Helu",
-    6: "Ale",
+    1: "Ale",
+    2: "Helu",
+    3: "Ale",
+    4: "Helu",
+    5: "Ale",
+    6: "Helu",
   };
   for (const kind of ["WORK_BLOCK", "LUNCH"] as const) {
     for (let day = 0; day <= 6; day++) {
@@ -424,15 +426,17 @@ async function main() {
     // --- Entrenamientos y tiempo personal ---
     {
       name: "CrossFit (Ale)",
-      description: "Horarios en prueba; el compromiso real puede extenderse hasta 2 horas.",
+      description:
+        "Tiempo personal protegido de Ale (no es trabajo ni tarea del hogar). Horario aproximado: puede extenderse por traslados o demoras. Mientras tanto, Helu está a cargo de la nena.",
       categoryKey: "personal",
       frequency: "WEEKLY",
       daysOfWeek: "1,3,5",
       scheduleType: "FIXED_TIME",
-      orientativeTime: "19:00",
-      durationMinutes: 120,
+      orientativeTime: "14:30",
+      durationMinutes: 90,
       rotationMode: "FIXED",
       anchor: "Ale",
+      isCore: true,
       sortOrder: 1,
     },
     {
@@ -444,6 +448,7 @@ async function main() {
       durationMinutes: 60,
       rotationMode: "FIXED",
       anchor: "Helu",
+      isCore: true,
       active: false,
       sortOrder: 2,
     },

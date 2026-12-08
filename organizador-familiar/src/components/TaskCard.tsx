@@ -119,6 +119,15 @@ export function TaskCard({
   const windowLabel = formatWindow(task);
   const assignedPerson = persons.find((p) => p.id === localAssigned);
 
+  // Las tareas "isCore" (tiempo personal, baño de la nena, etc.) no deben
+  // mostrar nunca un estado negativo tipo "Atrasada": si no se completaron,
+  // se muestran como "Pendiente", nunca en rojo.
+  const displayStatus = localDone
+    ? "DONE"
+    : task.isCore && task.effectiveStatus === "LATE"
+      ? "PENDING"
+      : task.effectiveStatus;
+
   return (
     <div className="surface px-3.5 py-3">
       <div className="flex items-start gap-3">
@@ -160,13 +169,11 @@ export function TaskCard({
             <span>{task.durationMinutes} min</span>
             {windowLabel && <span>vence {windowLabel}</span>}
             {!compact && !task.isCore && (
-              <StatusBadge status={localDone ? "DONE" : task.effectiveStatus} daysLate={task.daysLate} />
+              <StatusBadge status={displayStatus} daysLate={task.daysLate} />
             )}
           </div>
         </div>
-        {task.isCore && (
-          <StatusBadge status={localDone ? "DONE" : task.effectiveStatus} daysLate={task.daysLate} />
-        )}
+        {task.isCore && <StatusBadge status={displayStatus} daysLate={task.daysLate} />}
       </div>
 
       {open && (

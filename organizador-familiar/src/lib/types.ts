@@ -129,4 +129,21 @@ export type BalanceResponse = {
     attendedCount: Record<string, number>;
     restQuality: Record<string, { GOOD: number; REGULAR: number; BAD: number }>;
   };
+  personalActivity: Record<string, { minutes: number; sessions: number; missed: number }>;
+  rest: {
+    sessions: number;
+    opportunityMinutes: number;
+    restMinutes: number;
+  };
+};
+
+export type PersonalActivityLogEntry = {
+  id: string;
+  date: string;
+  personId: string;
+  personName: string;
+  kind: "ACTIVITY" | "MISSED";
+  description: string | null;
+  durationMinutes: number | null;
+  notes: string | null;
 };

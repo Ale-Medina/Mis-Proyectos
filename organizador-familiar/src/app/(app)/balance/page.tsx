@@ -8,11 +8,11 @@ import { Section } from "@/components/Section";
 import type { BalanceGroup, BalanceResponse } from "@/lib/types";
 
 const GROUP_LABELS: Record<BalanceGroup, string> = {
-  WORK: "A. Trabajo remunerado y protegido",
-  HOUSEHOLD: "B. Tareas domésticas",
-  CHILDCARE: "C. Cuidado activo de la nena",
-  NIGHT: "D. Disponibilidad nocturna",
-  PERSONAL: "E. Tiempo personal y descanso",
+  WORK: "Trabajo protegido",
+  HOUSEHOLD: "Tareas domésticas",
+  CHILDCARE: "Cuidado diurno",
+  NIGHT: "Disponibilidad y cuidado nocturno",
+  PERSONAL: "Tiempo personal protegido (con horario reservado)",
 };
 
 function Bar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
@@ -101,10 +101,44 @@ export default function BalancePage() {
         );
       })}
 
+      <Section title="Actividades personales espontáneas (sin horario fijo)">
+        <div className="surface px-4 py-3 text-sm flex flex-col gap-1.5">
+          <p style={{ color: "var(--muted)" }}>
+            Período de observación: no hay objetivo de horas ni se consideran incumplidas. Es solo lo que cada
+            uno pudo registrar.
+          </p>
+          {helu && (
+            <p>
+              {helu.name}: {data?.personalActivity[helu.id]?.sessions ?? 0} actividades registradas (
+              {data?.personalActivity[helu.id]?.minutes ?? 0} min) · {data?.personalActivity[helu.id]?.missed ?? 0} no se pudieron hacer
+            </p>
+          )}
+          {ale && (
+            <p>
+              {ale.name}: {data?.personalActivity[ale.id]?.sessions ?? 0} actividades registradas (
+              {data?.personalActivity[ale.id]?.minutes ?? 0} min) · {data?.personalActivity[ale.id]?.missed ?? 0} no se pudieron hacer
+            </p>
+          )}
+        </div>
+      </Section>
+
+      <Section title="Descanso y recuperación">
+        <div className="surface px-4 py-3 text-sm flex flex-col gap-1.5">
+          <p style={{ color: "var(--muted)" }}>
+            Oportunidad de descanso (minutos en que Ale asumió el cuidado) vs. descanso realmente conseguido por
+            Helu: no son lo mismo, y ninguno de los dos cuenta como tiempo libre de quien está disponible.
+          </p>
+          <p>Registros: {data?.rest.sessions ?? 0}</p>
+          <p>Oportunidad dada por Ale: {data?.rest.opportunityMinutes ?? 0} min</p>
+          <p>Descanso real logrado por Helu: {data?.rest.restMinutes ?? 0} min</p>
+        </div>
+      </Section>
+
       <Section title={GROUP_LABELS.NIGHT}>
         <div className="surface px-4 py-3 text-sm flex flex-col gap-1.5">
           <p style={{ color: "var(--muted)" }}>
             No se busca una distribución nocturna artificialmente igualitaria: esto registra la situación real.
+            La disponibilidad nocturna no se cuenta como tiempo libre.
           </p>
           <p>Noches registradas: {data?.night.nights ?? 0}</p>
           {helu && <p>{helu.name} atendió principalmente: {data?.night.attendedCount[helu.id] ?? 0} noches</p>}

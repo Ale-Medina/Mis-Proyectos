@@ -30,8 +30,8 @@ function dayHasKind(tasks: Task[], dateKey: string, kind: "LATE" | "DONE" | "PEN
     const matches = t.date === dateKey || (t.windowStart && t.windowEnd && t.windowStart <= dateKey && t.windowEnd >= dateKey && t.date <= dateKey);
     if (!matches) return false;
     if (kind === "DONE") return t.effectiveStatus === "DONE";
-    if (kind === "LATE") return t.effectiveStatus === "LATE";
-    return t.effectiveStatus === "PENDING" || t.effectiveStatus === "IN_PROGRESS";
+    if (kind === "LATE") return t.effectiveStatus === "LATE" && !t.isCore;
+    return (t.effectiveStatus === "PENDING" || t.effectiveStatus === "IN_PROGRESS") || (t.isCore && t.effectiveStatus === "LATE");
   });
 }
 

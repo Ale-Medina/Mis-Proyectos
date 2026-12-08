@@ -16,6 +16,19 @@ export type BalanceResult = {
     attendedCount: Record<string, number>;
     restQuality: Record<string, { GOOD: number; REGULAR: number; BAD: number }>;
   };
+  // Actividades personales espontáneas (sin horario fijo, ej. ejercicio de
+  // Helu durante la siesta). Separado de byGroup.PERSONAL (que son los
+  // bloques con horario reservado, ej. CrossFit) para no mezclar "tiempo
+  // personal protegido" con "tiempo personal espontáneo".
+  personalActivity: Record<string, { minutes: number; sessions: number; missed: number }>;
+  // Descanso y recuperación: oportunidad de descanso (minutos en que Ale
+  // asumió el cuidado) vs. descanso realmente conseguido por Helu. No es lo
+  // mismo una cosa que la otra, y ninguna de las dos es "tiempo libre".
+  rest: {
+    sessions: number;
+    opportunityMinutes: number;
+    restMinutes: number;
+  };
 };
 
 function emptyPersonBalance(): PersonBalance {
@@ -80,8 +93,38 @@ export async function computeBalance(from: Date, to: Date): Promise<BalanceResul
     if (aleP && log.restAle) restQuality[aleP.id][log.restAle] += 1;
   }
 
+  const activityLogs = await prisma.personalActivityLog.findMany({
+    where: { date: { gte: from, lte: to } },
+  });
+  const personalActivity: BalanceResult["personalActivity"] = {};
+  for (const p of persons) personalActivity[p.id] = { minutes: 0, sessions: 0, missed: 0 };
+  for (const log of activityLogs) {
+    const bucket = personalActivity[log.personId];
+    if (!bucket) continue;
+    if (log.kind === "MISSED") {
+      bucket.missed += 1;
+    } else {
+      bucket.sessions += 1;
+      bucket.minutes += log.durationMinutes ?? 0;
+    }
+  }
+
+  const restLogs = await prisma.compensatoryRestLog.findMany({
+    where: { date: { gte: from, lte: to } },
+  });
+  const rest = restLogs.reduce(
+    (acc, log) => ({
+      sessions: acc.sessions + 1,
+      opportunityMinutes: acc.opportunityMinutes + (log.careMinutesByAle ?? 0),
+      restMinutes: acc.restMinutes + (log.restMinutesForHelu ?? 0),
+    }),
+    { sessions: 0, opportunityMinutes: 0, restMinutes: 0 },
+  );
+
   return {
     byGroup,
     night: { nights: nightLogs.length, attendedCount, restQuality },
+    personalActivity,
+    rest,
   };
 }

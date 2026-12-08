@@ -34,6 +34,7 @@ model Person {
   compensatoryRestLogs CompensatoryRestLog[]
   workBlockAssignments WeekdayResponsibility[]
   mealLogs             MealLog[]
+  personalActivityLogs PersonalActivityLog[]
 }
 
 // ---------------------------------------------------------------------------
@@ -262,6 +263,31 @@ model CompensatoryRestLog {
   createdById String
   createdBy   Person @relation(fields: [createdById], references: [id])
   createdAt DateTime @default(now())
+}
+
+// ---------------------------------------------------------------------------
+// Tiempo personal espontáneo (sin horario fijo): actividades realizadas
+// voluntariamente (ej. ejercicio de Helu durante la siesta) y, opcionalmente,
+// registro de que no se pudo hacer una actividad prevista por cuidado o
+// tareas. No genera pendientes ni atrasos: es solo un registro informativo
+// para el período de observación del tiempo personal.
+// ---------------------------------------------------------------------------
+
+enum PersonalLogKind {
+  ACTIVITY // actividad personal realizada
+  MISSED   // no se pudo realizar por cuidado/tareas
+}
+
+model PersonalActivityLog {
+  id              String   @id @default(cuid())
+  personId        String
+  person          Person   @relation(fields: [personId], references: [id])
+  date            DateTime
+  kind            PersonalLogKind @default(ACTIVITY)
+  description     String?
+  durationMinutes Int?
+  notes           String?
+  createdAt       DateTime @default(now())
 }
 
 // ---------------------------------------------------------------------------
