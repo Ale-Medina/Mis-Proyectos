@@ -455,6 +455,8 @@ async function main() {
     const existing = await prisma.taskTemplate.findFirst({
       where: { name: t.name, categoryId: category.id },
     });
+    const rotationAnchorDate =
+      t.rotationMode === "NONE" || (t.rotationMode === "FIXED" && !t.anchor) ? null : systemStartDate;
     const data = {
       name: t.name,
       description: t.description ?? "",
@@ -466,7 +468,6 @@ async function main() {
       orientativeTime: t.orientativeTime ?? null,
       durationMinutes: t.durationMinutes,
       rotationMode: t.rotationMode,
-      rotationAnchorDate: t.rotationMode === "NONE" || t.rotationMode === "FIXED" && !t.anchor ? null : systemStartDate,
       rotationAnchorPersonId: anchorPersonId,
       isShared: t.isShared ?? false,
       isCore: t.isCore ?? false,
@@ -475,9 +476,12 @@ async function main() {
       sortOrder: t.sortOrder ?? 0,
     };
     if (existing) {
+      // No se toca rotationAnchorDate en un reseed: una vez que la tarea
+      // existe, su fecha ancla queda fija (o la cambia Configuración a
+      // propósito) y no se corre sola cada vez que se vuelve a desplegar.
       await prisma.taskTemplate.update({ where: { id: existing.id }, data });
     } else {
-      await prisma.taskTemplate.create({ data });
+      await prisma.taskTemplate.create({ data: { ...data, rotationAnchorDate } });
     }
   }
 
